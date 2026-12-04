@@ -72,18 +72,42 @@ public class ImporteTests
         Assert.Equal(importe1, importe2);
     }
 
-    [Fact]
-    public void Calculate_WithDecimalPrecision_ShouldPreserveResult()
+    [Theory]
+    [InlineData("1.25", "10.123456", "12.65")]
+    [InlineData("1", "10.126", "10.13")]
+    [InlineData("1", "10.124", "10.12")]
+    [InlineData("3", "1.333333", "4.00")]
+    public void Calculate_WithMoreThanTwoDecimals_ShouldRoundToTwoDecimals(string quantity, string unitPrice, string expectedAmount)
     {
         // Arrange
-        var cantidad = Cantidad.Create(1.25m);
-        var valorUnitario = ValorUnitario.Create(10.123456m);
+        var cantidad = Cantidad.Create(decimal.Parse(quantity, System.Globalization.CultureInfo.InvariantCulture));
+        var valorUnitario = ValorUnitario.Create(decimal.Parse(unitPrice, System.Globalization.CultureInfo.InvariantCulture));
+        decimal expected = decimal.Parse(expectedAmount, System.Globalization.CultureInfo.InvariantCulture);
 
         // Act
         var result = Importe.Calculate(cantidad, valorUnitario);
 
         // Assert
-        Assert.Equal(12.65432000m, result.Value);
+        Assert.Equal(expected, result.Value);
+        Assert.Equal(2, result.Value.Scale);
+    }
+
+    [Theory]
+    [InlineData("0.5", "0.25", "0.13")]
+    [InlineData("3", "0.335", "1.01")]
+    [InlineData("1", "2.345", "2.35")]
+    public void Calculate_WithMidpointValue_ShouldRoundAwayFromZero(string quantity, string unitPrice, string expectedAmount)
+    {
+        // Arrange
+        var cantidad = Cantidad.Create(decimal.Parse(quantity, System.Globalization.CultureInfo.InvariantCulture));
+        var valorUnitario = ValorUnitario.Create(decimal.Parse(unitPrice, System.Globalization.CultureInfo.InvariantCulture));
+        decimal expected = decimal.Parse(expectedAmount, System.Globalization.CultureInfo.InvariantCulture);
+
+        // Act
+        var result = Importe.Calculate(cantidad, valorUnitario);
+
+        // Assert
+        Assert.Equal(expected, result.Value);
     }
 
     [Fact]
